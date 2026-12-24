@@ -2,7 +2,7 @@
 
 This repository is about a Hackintosh based on the **Asus ROG STRIX B460I** motherboard.
 
-The Hackintosh is based on OpenCore (0.8.5 at time of writing) and macOS Big Sur 11.7.1 following the [Dortania Guide](https://dortania.github.io/OpenCore-Install-Guide/) for [Comet Lake](https://dortania.github.io/OpenCore-Install-Guide/config.plist/comet-lake.html#starting-point).
+The Hackintosh is based on OpenCore (1.0.6 at time of writing) and macOS Sequioa 15.8.5 following the [Dortania Guide](https://dortania.github.io/OpenCore-Install-Guide/) for [Comet Lake](https://dortania.github.io/OpenCore-Install-Guide/config.plist/comet-lake.html#starting-point).
 
 The focus of this Hackintosh was looks, functionality and quiet operation rather than performance per Dollar. This has been achieved since there is currently nothing that doesn't work and the fans barely spin at all.
 
@@ -10,7 +10,7 @@ The focus of this Hackintosh was looks, functionality and quiet operation rather
 
 * Case: [Louque Ghost S1](https://www.louqe.com/ghost-s1/)
 * Motherboard: [Asus ROG STRIX B460-I](https://www.asus.com/us/Motherboards/ROG-STRIX-B460-I-GAMING/) (BIOS version 1505)
-* WiFi module: Broadcom BCM94360NG NGFF M.2. This replaces the intel chip that comes with the Asus board. See [here](https://www.tonymacx86.com/threads/the-everything-works-asus-z390-i-gaming-i7-8700k-sapphire-nitro-radeon-rx-vega-64-build.272572/#DW1560) for instructions on how to do this. The B460 board was chosen because it doesn't have a CNVi wifi module, like the ROG STRIX Z490I board for example, that can't be replaced. You can buy this module on eBay, Aliexpress or Amazon. Only problem is that it seems to only use one spatial stream when cold booted into macOS. See [here](https://github.com/acidanthera/bugtracker/issues/1532)
+* WiFi module: Broadcom BCM94360NG NGFF M.2. This replaces the intel chip that comes with the Asus board. See [here](https://www.tonymacx86.com/threads/the-everything-works-asus-z390-i-gaming-i7-8700k-sapphire-nitro-radeon-rx-vega-64-build.272572/#DW1560) for instructions on how to do this. The B460 board was chosen because it doesn't have a CNVi wifi module, like the ROG STRIX Z490I board for example, that can't be replaced. You can buy this module on eBay, Aliexpress or Amazon. Only problem is that it seems to only use one spatial stream when cold booted into macOS. See [here](https://github.com/acidanthera/bugtracker/issues/1532). It is also not working out of the box anymore since Sonoma - see below.
 * CPU: [Intel Core i5-10600](https://ark.intel.com/content/www/us/en/ark/products/199273/intel-core-i5-10600-processor-12m-cache-up-to-4-80-ghz.html)
 * Cooler: [Noctua NH-L12 Ghost S1 Edition](https://noctua.at/en/nh-l12-ghost-s1-edition)
 * GPU: Intel UHD630 and [Sapphire Pulse RX 5600 XT BE](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-5600-xt-be-6g-gddr6). The normal (not BE) edition doesn't fit in the case!
@@ -47,7 +47,7 @@ Compiled by following the [Dortania's ACPI Guide](https://dortania.github.io/Get
 ### Kexts
 Download them from their official repo
 * [AppleALC.kext](https://github.com/acidanthera/AppleALC) - Audio
-* [IntelMausi.kext](https://github.com/acidanthera/IntelMausi) - Ethernet
+* [IntelMausiEthernet.kext](https://github.com/Mieze/IntelMausiEthernet) - Ethernet. Switched back from [IntelMausi.kext](https://github.com/acidanthera/IntelMausi) as it has received more updates recently.
 * [Lilu.kext](https://github.com/acidanthera/Lilu) - Enables various patching
 * [NVMeFix.kext](https://github.com/acidanthera/NVMeFix) - Better NVMe support
 * [VirtualSMC](https://github.com/acidanthera/VirtualSMC) SMCProcessor.kext, SMCSuperIO.kext, VirtualSMC.kext - SMC emulator
@@ -56,6 +56,7 @@ Download them from their official repo
 * [XHCI-unsupported.kext](https://github.com/RehabMan/OS-X-USB-Inject-All) - There is a patched version of this in this repo. Needed for USB3 to work.
 * [DAGPM.kext](https://www.tonymacx86.com/threads/amd-radeon-performance-enhanced-ssdt.296555/) - Better power management for AMD Navi GPUs.
 * [HibernationFixup.kext](https://github.com/acidanthera/HibernationFixup) - Added this back as it seems like my computer crashed when in sleep mode for more than 24h. Need more testing to see if this fixes it though.
+* [RestrictEvents.kext](https://github.com/acidanthera/RestrictEvents) - Needed to make OTA updates work on Sequoia.
 
 ### USB
 This board has two USB controllers. The Intel one that drives the 6 USB3 ports on the rear panel as well as Bluetooth and the Aura header. I'm not using the internal USB ports - so the supplied USB Map will not map these. Currently 14 ports are mapped - so there is room for one more logical port. The second controller is for the rear USB-C port and it doesn't need a USB map.
@@ -72,6 +73,9 @@ In addition to the USB-Map.kext you also need the modified XHCI-unsuported.kext 
 
 ### Note on Navi GPU
 I found that installing the kext and SSDT from [here](https://www.tonymacx86.com/threads/amd-radeon-performance-enhanced-ssdt.296555/) not only improves Geekbench scores (see below), but also real world performance in Mafia III. Without it the GPU seemed to thermal throttle after a few minutes of playing and the frame rate would drop really low. Interestingly I did not see this happen with [Unigine Heaven](https://benchmark.unigine.com/heaven) which is much harder on the GPU.
+
+### Note on WiFi
+I currently live without WiFi in Sequoia as I don't need it. There is a promising project - [SimpleBCM](https://github.com/laobamac/SimpleBCM) - which promises to bring back WiFi without having to disable SIP.
 
 ### Config.plist
 
@@ -96,13 +100,14 @@ PciRoot(0x0)/Pci(0x1F,0x3)
  Quirks > DisableRtcChecksum = TRUE - This prevents the BIOS from restarting into safe mode
  Quirks > ResizeAppleGpuBars = 0 - Without this the GPU won't work if Resizable BAR support is enabled.
  Misc > Boot > HibernateMode = Auto - Not sure if this is necessary. The machine sleeps fine without this, but maybe this enables deeper hibernation.
+ Misc > Security > SecureBootModel = Disabled - Needed to make OTA updates work on Sequoia
  All other settings follow the Dortania guide.
  
 #### PlatformInfo
-I used the iMac19,1 SMBIOS because that was what the guide recommended at the time. It has now been updated to use iMac20,1 instead. So I would use this for a new build. But since I haven't found any issues with iMac19,1 I see no reason to change it. 
+I used the iMac20,1 SMBIOS as per the Dortania guide.
 
 #### NVRAM
-7C436110-AB2A-4BBB-A880-FE41995C9F82 > boot-args: Add agdpmod=pikera - This is needed for Navi GPUs to work.
+7C436110-AB2A-4BBB-A880-FE41995C9F82 > boot-args: Add agdpmod=pikera - This is needed for Navi GPUs to work. Also add revpatch=sbvmm - this is a setting for the RestrictEvents kext that makes OTA updates work.
 
 ### Benchmarks
 
